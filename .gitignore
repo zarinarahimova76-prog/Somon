@@ -1,0 +1,24 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio Code
+.vscode/
+
+# Visual Studio
+.vs/
+
+# User-specific files
+*.user
+*.suo
+
+# .NET User Secrets
+secrets.json
+
+# macOS
+.DS_Store
+
+# Environment files
+.env
+.env.*
+!.env.example
