@@ -9,4 +9,5 @@ public interface IUserRepository
     Task<User?> GetByPhoneAsync(string phone);
     Task<int> CreateAsync(User user);
     Task<bool> UpdateAsync(User user);
+    Task<bool> UpdatePasswordHashAsync(int id, string passwordHash);
 }

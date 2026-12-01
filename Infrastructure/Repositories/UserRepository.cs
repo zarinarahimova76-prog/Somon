@@ -58,4 +58,17 @@ public class UserRepository : IUserRepository
         await _context.SaveChangesAsync();
         return true;
     }
+
+    public async Task<bool> UpdatePasswordHashAsync(int id, string passwordHash)
+    {
+        var existingUser = await _context.Users
+            .FirstOrDefaultAsync(u => u.Id == id);
+
+        if (existingUser == null)
+            return false;
+
+        existingUser.PasswordHash = passwordHash;
+        await _context.SaveChangesAsync();
+        return true;
+    }
 }
