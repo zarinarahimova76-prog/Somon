@@ -16,7 +16,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         _configuration = configuration;
     }
 
-    public JwtTokenResult Generate(User user)
+    public JwtTokenResult Generate(ApplicationUser user)
     {
         var key = _configuration["Jwt:Key"];
         if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
@@ -32,27 +32,24 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         var now = DateTimeOffset.UtcNow;
         var expires = now.AddMinutes(lifetimeMinutes);
         var header = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(new { alg = "HS256", typ = "JWT" }));
-        var payload = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(new
+        var payload = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object>
         {
-            sub = user.Id.ToString(),
-            phone = user.Phone,
-            name = user.FullName,
-            iss = issuer,
-            aud = audience,
-            iat = now.ToUnixTimeSeconds(),
-            exp = expires.ToUnixTimeSeconds()
+            ["sub"] = user.Id.ToString(),
+            ["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] = user.Id.ToString(),
+            ["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"] = user.FullName,
+            ["phone"] = user.PhoneNumber ?? string.Empty,
+            ["iss"] = issuer,
+            ["aud"] = audience,
+            ["iat"] = now.ToUnixTimeSeconds(),
+            ["exp"] = expires.ToUnixTimeSeconds()
         }));
 
         var unsignedToken = $"{header}.{payload}";
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(key));
         var signature = Base64UrlEncode(hmac.ComputeHash(Encoding.ASCII.GetBytes(unsignedToken)));
-
         return new JwtTokenResult($"{unsignedToken}.{signature}", expires.UtcDateTime);
     }
 
     private static string Base64UrlEncode(byte[] value) =>
-        Convert.ToBase64String(value)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        Convert.ToBase64String(value).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

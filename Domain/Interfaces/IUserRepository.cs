@@ -4,10 +4,8 @@ namespace Domain.Interfaces;
 
 public interface IUserRepository
 {
-    Task<List<User>> GetAllAsync();
-    Task<User?> GetByIdAsync(int id);
-    Task<User?> GetByPhoneAsync(string phone);
-    Task<int> CreateAsync(User user);
-    Task<bool> UpdateAsync(User user);
-    Task<bool> UpdatePasswordHashAsync(int id, string passwordHash);
+    Task<List<ApplicationUser>> GetAllAsync();
+    Task<ApplicationUser?> GetByIdAsync(int id);
+    Task<ApplicationUser?> GetByPhoneAsync(string phone);
+    Task<bool> UpdateAsync(ApplicationUser user);
 }

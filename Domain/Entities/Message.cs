@@ -13,7 +13,7 @@ public class Message
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool IsRead { get; set; }
 
-    public User Sender { get; set; } = null!;
-    public User Receiver { get; set; } = null!;
+    public ApplicationUser Sender { get; set; } = null!;
+    public ApplicationUser Receiver { get; set; } = null!;
     public Ad Ad { get; set; } = null!;
 }

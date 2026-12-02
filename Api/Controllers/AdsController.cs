@@ -3,6 +3,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Application.Responses;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.Controllers;
 
@@ -75,6 +76,7 @@ public class AdsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<ApiResponse<int>>> Create(CreateAdDto dto)
     {
         int id;
@@ -100,6 +102,7 @@ public class AdsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize]
     public async Task<ActionResult<ApiResponse<bool>>> Update(int id, UpdateAdDto dto)
     {
         bool updated;
@@ -136,6 +139,7 @@ public class AdsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize]
     public async Task<ActionResult<ApiResponse<bool>>> Delete(int id)
     {
         var deleted = await _service.DeleteAsync(id);
@@ -159,6 +163,7 @@ public class AdsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
+    [Authorize]
     public async Task<ActionResult<ApiResponse<bool>>> UpdateStatus(int id, UpdateAdStatusDto dto)
     {
         bool updated;

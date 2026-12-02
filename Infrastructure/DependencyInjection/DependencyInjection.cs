@@ -4,7 +4,6 @@ using Domain.Interfaces;
 using Infrastructure.Repositories;
 using Infrastructure.Security;
 using Domain.Entities;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Infrastructure.DependencyInjection;
@@ -27,8 +26,6 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
-        services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-
         return services;
     }
 }

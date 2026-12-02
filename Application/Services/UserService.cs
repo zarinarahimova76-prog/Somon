@@ -41,17 +41,18 @@ public class UserService : IUserService
         if (userWithPhone != null && userWithPhone.Id != id)
             return UserUpdateResult.PhoneAlreadyInUse;
 
-        var updated = await _repository.UpdateAsync(new User
+        var updated = await _repository.UpdateAsync(new ApplicationUser
         {
             Id = id,
             FullName = fullName,
-            Phone = phone
+            PhoneNumber = phone,
+            UserName = phone
         });
 
         return updated ? UserUpdateResult.Updated : UserUpdateResult.NotFound;
     }
 
-    private static UserResponseDto MapToDto(User user)
+    private static UserResponseDto MapToDto(ApplicationUser user)
     {
         return new UserResponseDto
         {

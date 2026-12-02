@@ -14,7 +14,7 @@ public class UserRepository : IUserRepository
         _context = context;
     }
 
-    public async Task<List<User>> GetAllAsync()
+    public async Task<List<ApplicationUser>> GetAllAsync()
     {
         return await _context.Users
             .AsNoTracking()
@@ -22,29 +22,21 @@ public class UserRepository : IUserRepository
             .ToListAsync();
     }
 
-    public async Task<User?> GetByIdAsync(int id)
+    public async Task<ApplicationUser?> GetByIdAsync(int id)
     {
         return await _context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == id);
     }
 
-    public async Task<User?> GetByPhoneAsync(string phone)
+    public async Task<ApplicationUser?> GetByPhoneAsync(string phone)
     {
         return await _context.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Phone == phone);
+            .FirstOrDefaultAsync(u => u.PhoneNumber == phone);
     }
 
-    public async Task<int> CreateAsync(User user)
-    {
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
-
-        return user.Id;
-    }
-
-    public async Task<bool> UpdateAsync(User user)
+    public async Task<bool> UpdateAsync(ApplicationUser user)
     {
         var existingUser = await _context.Users
             .FirstOrDefaultAsync(u => u.Id == user.Id);
@@ -54,21 +46,12 @@ public class UserRepository : IUserRepository
 
         existingUser.FullName = user.FullName;
         existingUser.Phone = user.Phone;
+        existingUser.UserName = user.UserName;
+        existingUser.NormalizedUserName = user.Phone.ToUpperInvariant();
+        existingUser.PhoneNumber = user.PhoneNumber;
 
         await _context.SaveChangesAsync();
         return true;
     }
 
-    public async Task<bool> UpdatePasswordHashAsync(int id, string passwordHash)
-    {
-        var existingUser = await _context.Users
-            .FirstOrDefaultAsync(u => u.Id == id);
-
-        if (existingUser == null)
-            return false;
-
-        existingUser.PasswordHash = passwordHash;
-        await _context.SaveChangesAsync();
-        return true;
-    }
 }

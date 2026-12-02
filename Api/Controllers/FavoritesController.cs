@@ -2,10 +2,12 @@ using Application.DTOs.Favorites;
 using Application.Interfaces;
 using Application.Responses;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class FavoritesController : ControllerBase
 {

@@ -1,16 +1,16 @@
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace Infrastructure.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityUserContext<ApplicationUser, int>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
     {
     }
 
-    public DbSet<User> Users => Set<User>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Ad> Ads => Set<Ad>();
     public DbSet<CarDetails> CarDetails => Set<CarDetails>();
@@ -22,6 +22,12 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.ToTable("Users");
+            entity.Property(user => user.PhoneNumber).HasColumnName("Phone");
+            entity.Property(user => user.PhoneNumberConfirmed).HasDefaultValue(false);
+        });
         modelBuilder.Entity<Category>().HasData(
     new Category
     {
@@ -43,8 +49,8 @@ public class AppDbContext : DbContext
     }
 );
 
-        modelBuilder.Entity<User>()
-            .HasIndex(u => u.Phone)
+        modelBuilder.Entity<ApplicationUser>()
+            .HasIndex(u => u.PhoneNumber)
             .IsUnique();
 
         modelBuilder.Entity<Category>()

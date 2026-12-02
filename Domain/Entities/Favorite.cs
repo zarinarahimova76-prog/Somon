@@ -8,6 +8,6 @@ public class Favorite
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public User User { get; set; } = null!;
+    public ApplicationUser User { get; set; } = null!;
     public Ad Ad { get; set; } = null!;
 }

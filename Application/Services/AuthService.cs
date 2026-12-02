@@ -10,17 +10,17 @@ namespace Application.Services;
 
 public class AuthService : IAuthService
 {
-    private readonly IUserRepository _userRepository;
-    private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
 
     public AuthService(
-        IUserRepository userRepository,
-        IPasswordHasher<User> passwordHasher,
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
         IJwtTokenGenerator jwtTokenGenerator)
     {
-        _userRepository = userRepository;
-        _passwordHasher = passwordHasher;
+        _userManager = userManager;
+        _signInManager = signInManager;
         _jwtTokenGenerator = jwtTokenGenerator;
     }
 
@@ -29,17 +29,23 @@ public class AuthService : IAuthService
         var fullName = dto.FullName.Trim();
         var phone = dto.Phone.Trim();
 
-        if (await _userRepository.GetByPhoneAsync(phone) != null)
+        if (await _userManager.FindByNameAsync(phone) != null)
             return new RegisterUserResult { PhoneAlreadyInUse = true };
 
-        var user = new User
+        var user = new ApplicationUser
         {
             FullName = fullName,
-            Phone = phone
+            PhoneNumber = phone,
+            UserName = phone,
+            LockoutEnabled = true
         };
-        user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
-
-        await _userRepository.CreateAsync(user);
+        var createResult = await _userManager.CreateAsync(user, dto.Password);
+        if (!createResult.Succeeded)
+        {
+            if (createResult.Errors.Any(error => error.Code == "DuplicateUserName"))
+                return new RegisterUserResult { PhoneAlreadyInUse = true };
+            throw new InvalidOperationException(string.Join("; ", createResult.Errors.Select(error => error.Description)));
+        }
 
         return new RegisterUserResult
         {
@@ -56,23 +62,13 @@ public class AuthService : IAuthService
 
     public async Task<AuthTokenDto?> LoginAsync(LoginDto dto)
     {
-        var user = await _userRepository.GetByPhoneAsync(dto.Phone.Trim());
+        var user = await _userManager.FindByNameAsync(dto.Phone.Trim());
         if (user == null || !user.IsActive)
             return null;
 
-        var verificationResult = _passwordHasher.VerifyHashedPassword(
-            user,
-            user.PasswordHash,
-            dto.Password);
-
-        if (verificationResult == PasswordVerificationResult.Failed)
+        var signInResult = await _signInManager.CheckPasswordSignInAsync(user, dto.Password, lockoutOnFailure: true);
+        if (!signInResult.Succeeded)
             return null;
-
-        if (verificationResult == PasswordVerificationResult.SuccessRehashNeeded)
-        {
-            user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
-            await _userRepository.UpdatePasswordHashAsync(user.Id, user.PasswordHash);
-        }
 
         var token = _jwtTokenGenerator.Generate(user);
 
