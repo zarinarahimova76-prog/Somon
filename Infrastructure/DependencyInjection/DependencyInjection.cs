@@ -3,6 +3,8 @@ using Application.Services;
 using Domain.Interfaces;
 using Infrastructure.Repositories;
 using Infrastructure.Security;
+using Infrastructure.Email;
+using Infrastructure.BackgroundServices;
 using Domain.Entities;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddHostedService<ExpiredAdsBackgroundService>();
         return services;
     }
 }

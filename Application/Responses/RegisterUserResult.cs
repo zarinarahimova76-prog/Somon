@@ -6,4 +6,5 @@ public class RegisterUserResult
 {
     public UserResponseDto? User { get; init; }
     public bool PhoneAlreadyInUse { get; init; }
+    public bool EmailAlreadyInUse { get; init; }
 }

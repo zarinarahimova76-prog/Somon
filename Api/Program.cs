@@ -7,14 +7,42 @@ using Microsoft.AspNetCore.Identity;
 using Domain.Entities;
 using Microsoft.OpenApi;
 using System.Text;
+using Application.Options;
+using Infrastructure.Email;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using Application.Responses;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse<object>
+        {
+            StatusCode = StatusCodes.Status429TooManyRequests,
+            Message = "Слишком много запросов. Повторите позже."
+        }, cancellationToken);
+    };
+    options.AddPolicy("resend-confirmation-email", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
-        options.User.RequireUniqueEmail = false;
+        options.User.RequireUniqueEmail = true;
         options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+ ()";
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = false;
@@ -27,6 +55,20 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddSignInManager()
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
+
+builder.Services.AddOptions<SmtpOptions>()
+    .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Host), "Smtp:Host must be configured.")
+    .Validate(options => options.Port is > 0 and <= 65535, "Smtp:Port must be between 1 and 65535.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.FromEmail), "Smtp:FromEmail must be configured.")
+    .ValidateOnStart();
+
+builder.Services.AddOptions<EmailConfirmationOptions>()
+    .Bind(builder.Configuration.GetSection(EmailConfirmationOptions.SectionName))
+    .Validate(options => Uri.TryCreate(options.PublicBaseUrl, UriKind.Absolute, out var uri) &&
+                         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps),
+        "EmailConfirmation:PublicBaseUrl must be an absolute HTTP or HTTPS URL.")
+    .ValidateOnStart();
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
@@ -93,6 +135,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -14,6 +14,7 @@ public class Ad
 
     public string Status { get; set; } = "Active";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
     public ApplicationUser User { get; set; } = null!;

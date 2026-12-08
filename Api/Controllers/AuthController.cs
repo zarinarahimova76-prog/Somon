@@ -2,6 +2,8 @@ using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Api.Controllers;
 
@@ -29,11 +31,60 @@ public class AuthController : ControllerBase
             });
         }
 
+        if (result.EmailAlreadyInUse)
+        {
+            return Conflict(new ApiResponse<object>
+            {
+                StatusCode = 409,
+                Message = "Этот адрес электронной почты уже зарегистрирован"
+            });
+        }
+
         return StatusCode(StatusCodes.Status201Created, new ApiResponse<object>
         {
             StatusCode = 201,
-            Message = "Пользователь зарегистрирован",
+            Message = "Пользователь зарегистрирован. Проверьте почту и подтвердите адрес электронной почты для входа.",
             Data = result.User
+        });
+    }
+
+    [HttpGet("confirm-email")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<bool>>> ConfirmEmail(
+        [FromQuery] int userId,
+        [FromQuery] string email,
+        [FromQuery] string token)
+    {
+        var confirmed = await _authService.ConfirmEmailAsync(userId, email, token);
+        if (!confirmed)
+        {
+            return BadRequest(new ApiResponse<bool>
+            {
+                StatusCode = 400,
+                Message = "Ссылка подтверждения недействительна или истекла",
+                Data = false
+            });
+        }
+
+        return Ok(new ApiResponse<bool>
+        {
+            StatusCode = 200,
+            Message = "Адрес электронной почты подтверждён",
+            Data = true
+        });
+    }
+
+    [HttpPost("resend-confirmation-email")]
+    [AllowAnonymous]
+    [EnableRateLimiting("resend-confirmation-email")]
+    public async Task<ActionResult<ApiResponse<object>>> ResendConfirmationEmail(EmailDto dto)
+    {
+        await _authService.ResendConfirmationEmailAsync(dto.Email);
+
+        return Ok(new ApiResponse<object>
+        {
+            StatusCode = 200,
+            Message = "Если аккаунт с таким адресом существует и email не подтверждён, запрос на отправку письма обработан."
         });
     }
 

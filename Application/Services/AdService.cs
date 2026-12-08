@@ -104,6 +104,7 @@ public class AdService : IAdService
             City = dto.City,
             CategoryId = dto.CategoryId,
             UserId = dto.UserId,
+            ExpiresAt = DateTime.UtcNow.AddDays(30),
             CarDetails = dto.CarDetails == null ? null : new CarDetails
             {
                 Brand = dto.CarDetails.Brand,
