@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Application.DTOs.Users;
 using Application.Interfaces;
 using Application.Responses;

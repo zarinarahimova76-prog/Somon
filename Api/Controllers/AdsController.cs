@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Application.DTOs.Ads;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -8,7 +9,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class AdsController : ControllerBase
 {
     private readonly IAdService _service;

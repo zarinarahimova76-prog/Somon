@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Application.DTOs.Messages;
 using Application.Exceptions;
 using Application.Interfaces;
